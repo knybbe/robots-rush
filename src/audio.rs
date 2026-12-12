@@ -1,35 +1,36 @@
 #![cfg_attr(not(has_audio), allow(dead_code))]
-//! Procedurally generated sound effects. WAVs are synthesised in memory and
-//! decoded by macroquad only after the first user gesture.
+//! Tiny procedural retro-terminal sound effects synthesised in memory as WAVs
+//! and decoded after the first user gesture. Sound is ON by default (`M` toggles).
 
 #[cfg(has_audio)]
-use macroquad::audio::{load_sound_from_bytes, play_sound, set_sound_volume, PlaySoundParams, Sound};
+use macroquad::audio::{load_sound_from_bytes, play_sound, PlaySoundParams, Sound};
 #[cfg(has_audio)]
 use std::sync::{Arc, Mutex};
+
+use std::f32::consts::TAU;
 
 const RATE: u32 = 22050;
 
 #[derive(Clone, Copy)]
 pub enum Sfx {
+    Step,
     Crash,
-    Chime,
-    Horn,
-    Thunder,
+    Teleport,
+    Clear,
+    Caught,
+    Reject,
     Click,
-    Lose,
-    Win,
 }
 
 #[cfg(has_audio)]
 struct Bank {
+    step: Sound,
     crash: Sound,
-    chime: Sound,
-    horn: Sound,
-    thunder: Sound,
+    teleport: Sound,
+    clear: Sound,
+    caught: Sound,
+    reject: Sound,
     click: Sound,
-    lose: Sound,
-    win: Sound,
-    rain: Sound,
 }
 
 pub struct Audio {
@@ -37,8 +38,6 @@ pub struct Audio {
     started: bool,
     #[cfg(has_audio)]
     bank: Arc<Mutex<Option<Bank>>>,
-    #[cfg(has_audio)]
-    rain_playing: bool,
 }
 
 impl Audio {
@@ -48,12 +47,9 @@ impl Audio {
             started: false,
             #[cfg(has_audio)]
             bank: Arc::new(Mutex::new(None)),
-            #[cfg(has_audio)]
-            rain_playing: false,
         }
     }
 
-    /// Call from a user gesture; decodes the sounds in the background.
     pub fn start(&mut self) {
         if self.started {
             return;
@@ -67,14 +63,13 @@ impl Audio {
                     load_sound_from_bytes(&data).await.ok()
                 }
                 let bank = Bank {
+                    step: ld(wav(&synth_step())).await?,
                     crash: ld(wav(&synth_crash())).await?,
-                    chime: ld(wav(&synth_chime())).await?,
-                    horn: ld(wav(&synth_horn())).await?,
-                    thunder: ld(wav(&synth_thunder())).await?,
+                    teleport: ld(wav(&synth_teleport())).await?,
+                    clear: ld(wav(&synth_clear())).await?,
+                    caught: ld(wav(&synth_caught())).await?,
+                    reject: ld(wav(&synth_reject())).await?,
                     click: ld(wav(&synth_click())).await?,
-                    lose: ld(wav(&synth_lose())).await?,
-                    win: ld(wav(&synth_win())).await?,
-                    rain: ld(wav(&synth_rain())).await?,
                 };
                 if let Ok(mut s) = slot.lock() {
                     *s = Some(bank);
@@ -88,25 +83,6 @@ impl Audio {
         self.muted = m;
     }
 
-    /// Keep the ambient rain loop in sync with mute state.
-    pub fn update(&mut self, rain_level: f32) {
-        #[cfg(has_audio)]
-        {
-            let Ok(bank) = self.bank.lock() else { return };
-            if let Some(b) = bank.as_ref() {
-                let vol = if self.muted { 0.0 } else { 0.10 + 0.22 * rain_level };
-                if !self.rain_playing {
-                    play_sound(&b.rain, PlaySoundParams { looped: true, volume: vol });
-                    self.rain_playing = true;
-                } else {
-                    set_sound_volume(&b.rain, vol);
-                }
-            }
-        }
-        #[cfg(not(has_audio))]
-        let _ = rain_level;
-    }
-
     pub fn play(&self, sfx: Sfx) {
         if self.muted {
             return;
@@ -115,24 +91,22 @@ impl Audio {
         {
             let Ok(bank) = self.bank.lock() else { return };
             if let Some(b) = bank.as_ref() {
-                let (s, v) = match sfx {
-                    Sfx::Crash => (&b.crash, 0.8),
-                    Sfx::Chime => (&b.chime, 0.55),
-                    Sfx::Horn => (&b.horn, 0.45),
-                    Sfx::Thunder => (&b.thunder, 0.7),
-                    Sfx::Click => (&b.click, 0.35),
-                    Sfx::Lose => (&b.lose, 0.6),
-                    Sfx::Win => (&b.win, 0.6),
+                let (s, volume) = match sfx {
+                    Sfx::Step => (&b.step, 0.25),
+                    Sfx::Crash => (&b.crash, 0.55),
+                    Sfx::Teleport => (&b.teleport, 0.45),
+                    Sfx::Clear => (&b.clear, 0.50),
+                    Sfx::Caught => (&b.caught, 0.55),
+                    Sfx::Reject => (&b.reject, 0.30),
+                    Sfx::Click => (&b.click, 0.30),
                 };
-                play_sound(s, PlaySoundParams { looped: false, volume: v });
+                play_sound(s, PlaySoundParams { looped: false, volume });
             }
         }
         #[cfg(not(has_audio))]
         let _ = sfx;
     }
 }
-
-// ---------------------------------------------------------------- synthesis
 
 struct Noise(u32);
 impl Noise {
@@ -152,144 +126,85 @@ fn t_of(i: usize) -> f32 {
     i as f32 / RATE as f32
 }
 
-use std::f32::consts::TAU;
+fn synth_step() -> Vec<f32> {
+    (0..samples(0.04))
+        .map(|i| {
+            let t = t_of(i);
+            let f = 420.0 + 1800.0 * t;
+            (TAU * f * t).sin() * (-t * 85.0).exp() * 0.55
+        })
+        .collect()
+}
 
 fn synth_crash() -> Vec<f32> {
-    let mut n = Noise(0x1234_5678);
+    let mut n = Noise(0x4567_89AB);
     let mut lp = 0.0;
-    (0..samples(0.9))
+    (0..samples(0.24))
         .map(|i| {
             let t = t_of(i);
-            let env = (-t * 5.0).exp();
-            lp += (n.next() - lp) * (0.08 + 0.5 * (-t * 8.0).exp());
-            let thump = (TAU * (70.0 - 30.0 * t) * t).sin() * (-t * 9.0).exp();
-            let crack = if t < 0.05 { n.next() * (1.0 - t / 0.05) } else { 0.0 };
-            (lp * 1.6 * env + thump * 0.8 + crack * 0.5).clamp(-1.0, 1.0)
+            lp += (n.next() - lp) * (0.18 + 0.45 * (-t * 14.0).exp());
+            let thump = (TAU * (120.0 - 180.0 * t).max(45.0) * t).sin() * (-t * 16.0).exp();
+            (lp * 1.3 * (-t * 11.0).exp() + thump * 0.7).clamp(-1.0, 1.0)
         })
         .collect()
 }
 
-fn bell(freq: f32, secs: f32) -> Vec<f32> {
-    (0..samples(secs))
+fn synth_teleport() -> Vec<f32> {
+    (0..samples(0.22))
         .map(|i| {
             let t = t_of(i);
-            let a = (TAU * freq * t).sin() * (-t * 3.0).exp();
-            let b = (TAU * freq * 2.76 * t).sin() * (-t * 6.0).exp() * 0.35;
-            let c = (TAU * freq * 5.4 * t).sin() * (-t * 12.0).exp() * 0.15;
-            let attack = (t / 0.004).min(1.0);
-            (a + b + c) * 0.5 * attack
+            let env = (t / 0.015).min(1.0) * (-t * 9.0).exp();
+            let f = 320.0 + 2600.0 * t + 60.0 * (TAU * 38.0 * t).sin();
+            (TAU * f * t).sin() * env * 0.55
         })
         .collect()
 }
 
-fn mix_into(dst: &mut Vec<f32>, src: &[f32], offset: usize, gain: f32) {
-    if dst.len() < offset + src.len() {
-        dst.resize(offset + src.len(), 0.0);
+fn synth_clear() -> Vec<f32> {
+    let notes = [523.25f32, 659.25, 783.99, 1046.5];
+    let total = samples(0.55);
+    let mut out = vec![0.0f32; total];
+    for (k, &f) in notes.iter().enumerate() {
+        let start = samples(0.085 * k as f32);
+        for (i, slot) in out.iter_mut().enumerate().skip(start) {
+            let t = t_of(i - start);
+            let env = (t / 0.005).min(1.0) * (-t * 8.5).exp();
+            *slot += ((TAU * f * t).sin() + 0.3 * (TAU * f * 2.0 * t).sin()) * 0.28 * env;
+        }
     }
-    for (i, s) in src.iter().enumerate() {
-        dst[offset + i] += s * gain;
-    }
-}
-
-fn synth_chime() -> Vec<f32> {
-    let mut out = bell(784.0, 1.4);
-    mix_into(&mut out, &bell(1175.0, 1.2), samples(0.14), 0.8);
-    out
-}
-
-fn synth_win() -> Vec<f32> {
-    let mut out = Vec::new();
-    for (k, f) in [523.0, 659.0, 784.0, 1047.0].iter().enumerate() {
-        mix_into(&mut out, &bell(*f, 1.3), samples(0.16 * k as f32), 0.7);
+    for s in &mut out {
+        *s = s.clamp(-1.0, 1.0);
     }
     out
 }
 
-fn synth_horn() -> Vec<f32> {
-    let secs = 1.1;
-    (0..samples(secs))
+fn synth_caught() -> Vec<f32> {
+    (0..samples(0.48))
         .map(|i| {
             let t = t_of(i);
-            let env = (t / 0.12).min(1.0) * ((secs - t) / 0.35).clamp(0.0, 1.0);
-            let f = 98.0 + 2.0 * (TAU * 5.0 * t).sin();
-            let mut v = 0.0;
-            for h in 1..7 {
-                v += (TAU * f * h as f32 * t).sin() / (h as f32).powf(1.3);
-            }
-            v * 0.35 * env
+            let env = (t / 0.01).min(1.0) * ((0.48 - t) / 0.14).clamp(0.0, 1.0);
+            let f = (210.0 - 240.0 * t).max(65.0);
+            let saw = 0.6 * (TAU * f * t).sin() + 0.3 * (TAU * f * 2.0 * t).sin() + 0.15 * (TAU * f * 3.0 * t).sin();
+            (saw * env * 0.55).clamp(-1.0, 1.0)
         })
         .collect()
 }
 
-fn synth_lose() -> Vec<f32> {
-    let secs = 1.6;
-    (0..samples(secs))
+fn synth_reject() -> Vec<f32> {
+    (0..samples(0.09))
         .map(|i| {
             let t = t_of(i);
-            let env = (t / 0.1).min(1.0) * ((secs - t) / 0.5).clamp(0.0, 1.0);
-            let f = 82.0 - 8.0 * t;
-            let mut v = 0.0;
-            for h in 1..6 {
-                v += (TAU * f * h as f32 * t).sin() / h as f32;
-            }
-            v * 0.35 * env
-        })
-        .collect()
-}
-
-fn synth_thunder() -> Vec<f32> {
-    let mut n = Noise(0xBEEF_1234);
-    let mut lp = 0.0;
-    let mut lp2 = 0.0;
-    (0..samples(2.2))
-        .map(|i| {
-            let t = t_of(i);
-            let env = (t / 0.05).min(1.0) * (-t * 1.6).exp() * (1.0 + 0.5 * (TAU * 3.0 * t).sin());
-            lp += (n.next() - lp) * 0.03;
-            lp2 += (lp - lp2) * 0.05;
-            (lp2 * 9.0 * env).clamp(-1.0, 1.0)
+            let gate = if t < 0.038 || t > 0.052 { 1.0 } else { 0.0 };
+            (TAU * 165.0 * t).sin() * gate * (-t * 14.0).exp() * 0.5
         })
         .collect()
 }
 
 fn synth_click() -> Vec<f32> {
-    (0..samples(0.06))
+    (0..samples(0.04))
         .map(|i| {
             let t = t_of(i);
-            (TAU * 1400.0 * t).sin() * (-t * 70.0).exp() * 0.6
-        })
-        .collect()
-}
-
-/// Seamless loop of soft rain and surf.
-fn synth_rain() -> Vec<f32> {
-    let len = samples(3.0);
-    let mut n = Noise(0x0F0F_1357);
-    let mut hp_prev = 0.0;
-    let mut lp = 0.0;
-    let mut surf = 0.0;
-    let raw: Vec<f32> = (0..len + samples(0.5))
-        .map(|i| {
-            let t = t_of(i);
-            let x = n.next();
-            let hp = x - hp_prev * 0.6;
-            hp_prev = x;
-            lp += (hp - lp) * 0.35;
-            surf += (x - surf) * 0.01;
-            let swell = 0.6 + 0.4 * (TAU * t / 3.0).sin();
-            lp * 0.25 + surf * 2.0 * swell
-        })
-        .collect();
-    // Crossfade the tail into the head for a click-free loop.
-    let fade = samples(0.5);
-    (0..len)
-        .map(|i| {
-            if i < fade {
-                let a = i as f32 / fade as f32;
-                raw[i] * a + raw[len + i] * (1.0 - a)
-            } else {
-                raw[i]
-            }
+            (TAU * 1250.0 * t).sin() * (-t * 90.0).exp() * 0.5
         })
         .collect()
 }
@@ -301,8 +216,8 @@ fn wav(samples: &[f32]) -> Vec<u8> {
     v.extend_from_slice(&(36 + data_len).to_le_bytes());
     v.extend_from_slice(b"WAVEfmt ");
     v.extend_from_slice(&16u32.to_le_bytes());
-    v.extend_from_slice(&1u16.to_le_bytes()); // PCM
-    v.extend_from_slice(&1u16.to_le_bytes()); // mono
+    v.extend_from_slice(&1u16.to_le_bytes());
+    v.extend_from_slice(&1u16.to_le_bytes());
     v.extend_from_slice(&RATE.to_le_bytes());
     v.extend_from_slice(&(RATE * 2).to_le_bytes());
     v.extend_from_slice(&2u16.to_le_bytes());
@@ -319,9 +234,18 @@ fn wav(samples: &[f32]) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
     #[test]
     fn wavs_are_well_formed() {
-        for s in [synth_crash(), synth_chime(), synth_rain(), synth_horn(), synth_thunder()] {
+        for s in [
+            synth_step(),
+            synth_crash(),
+            synth_teleport(),
+            synth_clear(),
+            synth_caught(),
+            synth_reject(),
+            synth_click(),
+        ] {
             let w = wav(&s);
             assert_eq!(&w[0..4], b"RIFF");
             assert_eq!(w.len(), 44 + s.len() * 2);
