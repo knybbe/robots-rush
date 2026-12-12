@@ -1,8 +1,8 @@
 {
-  "name": "pettu-lighthouse-e2e",
+  "name": "robots-rush-e2e",
   "private": true,
   "type": "module",
-  "description": "Playwright screenshot matrix and first-session smoke test for Pettu Lighthouse",
+  "description": "Playwright screenshot matrix, gameplay session, daily determinism and axe a11y suite for Robots Rush",
   "scripts": {
     "test": "node run.mjs"
   },
