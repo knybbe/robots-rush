@@ -304,13 +304,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "pettu-lighthouse"
-version = "0.1.2"
-dependencies = [
- "macroquad",
-]
-
-[[package]]
 name = "png"
 version = "0.17.16"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -349,6 +342,13 @@ dependencies = [
  "libc",
  "quad-alsa-sys",
  "winapi",
+]
+
+[[package]]
+name = "robots-rush"
+version = "0.1.0"
+dependencies = [
+ "macroquad",
 ]
 
 [[package]]

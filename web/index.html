@@ -3,52 +3,52 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Pettu Lighthouse</title>
-<meta name="description" content="Keep the lighthouse on Pettu island burning through a stormy archipelago night and guide the boats safely past the rocks. A tiny pixel-art browser game.">
+<title>Robots Rush</title>
+<meta name="description" content="Outsmart pursuing robots on a grid by luring them into fatal collisions. A fast turn-based tactical browser game.">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f0f6ff">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#080e1a">
-<meta property="og:title" content="Pettu Lighthouse">
-<meta property="og:description" content="Guide boats through a stormy archipelago night with your lighthouse beam.">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#080f1c">
+<meta property="og:title" content="Robots Rush">
+<meta property="og:description" content="Step, wait, teleport, and crash pursuing robots into scrap heaps.">
 <meta property="og:type" content="website">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23050a16'/%3E%3Cpath d='M8 4 16 0v9z' fill='%23ffd166' opacity='.55'/%3E%3Crect x='6' y='5' width='4' height='9' fill='%23eee'/%3E%3Crect x='6' y='8' width='4' height='2' fill='%23c33'/%3E%3Crect x='6' y='3' width='4' height='2' fill='%23ffd166'/%3E%3Crect x='5' y='14' width='6' height='2' fill='%23777'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23080f1c'/%3E%3Crect x='2' y='2' width='5' height='5' rx='1' fill='%23f96b5c'/%3E%3Crect x='3' y='4' width='1' height='1' fill='%23fff'/%3E%3Crect x='5' y='4' width='1' height='1' fill='%23fff'/%3E%3Ccircle cx='11' cy='11' r='3' fill='%2338e58c'/%3E%3Ccircle cx='11' cy='11' r='1.2' fill='%23080f1c'/%3E%3C/svg%3E">
 <style>
 :root{
   color-scheme:light dark;
-  --background:216 100% 97.1%;
+  --background:216 100% 97%;
   --foreground:215 60% 10.8%;
   --muted:213 87.9% 93.5%;
-  --muted-foreground:214 27.5% 40%;
+  --muted-foreground:214 27.5% 36%;
   --card:0 0% 100%;
   --primary:201 96% 28%;
   --primary-foreground:0 0% 100%;
   --primary-hover:201 96% 23%;
-  --secondary:221 83.2% 53.3%;
-  --border:212 76.3% 88.4%;
+  --secondary:152 76% 32%;
+  --border:212 76.3% 86%;
 }
 @media (prefers-color-scheme:dark){
   :root{
-    --background:223 52.9% 6.7%;
+    --background:223 53% 7%;
     --foreground:208 100% 97.1%;
     --muted:217 32.6% 17.5%;
-    --muted-foreground:208 34.5% 67.1%;
+    --muted-foreground:208 34.5% 69%;
     --card:222 47.4% 11.2%;
-    --primary:198 93.2% 59.6%;
-    --primary-foreground:223 52.9% 6.7%;
+    --primary:198 93% 60%;
+    --primary-foreground:223 53% 7%;
     --primary-hover:199 95.5% 73.9%;
-    --secondary:213 93.9% 67.8%;
+    --secondary:150 78% 56%;
     --border:214 52% 24.5%;
   }
 }
-html,body{margin:0;height:100%;background:#050a16;color:hsl(var(--foreground));overflow:hidden;
+html,body{margin:0;height:100%;background:hsl(var(--background));color:hsl(var(--foreground));overflow:hidden;
   overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;
   -webkit-tap-highlight-color:transparent;
   font:16px/1.45 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
-#wrap{position:fixed;inset:0;box-sizing:border-box;background:#050a16;
+#wrap{position:fixed;inset:0;box-sizing:border-box;background:hsl(var(--background));
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-#glcanvas{display:block;width:100%;height:100%;outline:none;touch-action:none;background:#050a16}
+#glcanvas{display:block;width:100%;height:100%;outline:none;touch-action:none;background:hsl(var(--background))}
 #load{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
-  background:hsl(var(--background));color:hsl(var(--foreground));transition:opacity .45s;z-index:2;text-align:center;
+  background:hsl(var(--background));color:hsl(var(--foreground));transition:opacity .4s;z-index:2;text-align:center;
   padding:calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(36px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
   box-sizing:border-box}
 #load.done{opacity:0;pointer-events:none}
@@ -62,19 +62,25 @@ h1{margin:0;font-size:clamp(22px,6vw,30px);font-weight:600;letter-spacing:-0.015
 .pill{display:inline-flex;align-items:center;padding:3px 10px;border-radius:9999px;
   background:hsl(var(--primary));color:hsl(var(--primary-foreground));
   font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;line-height:1.2}
-.lh-frame{position:relative;width:clamp(104px,26vh,136px);height:clamp(104px,26vh,136px);border-radius:50%;overflow:hidden;
-  background:radial-gradient(ellipse at 50% 42%,#162b4d 0,#070e1d 75%);
-  border:2px solid hsl(var(--border));box-shadow:inset 0 0 18px rgba(0,0,0,.45)}
-.lh{position:absolute;left:50%;top:50%;width:140px;height:120px;transform:translate(-50%,-50%) scale(.92)}
-.tower{position:absolute;left:62px;top:40px;width:16px;height:64px;background:linear-gradient(#eee 0 30%,#c33 30% 45%,#eee 45% 70%,#c33 70% 85%,#eee 85%)}
-.lamp{position:absolute;left:60px;top:28px;width:20px;height:12px;background:#ffd166;box-shadow:0 0 18px 6px rgba(255,209,102,.65)}
-.roof{position:absolute;left:58px;top:22px;width:24px;height:6px;background:#9a2a20}
-.rock{position:absolute;left:10px;top:98px;width:120px;height:44px;background:#4a4248;border-radius:16px 16px 0 0}
-.beam{position:absolute;left:70px;top:34px;width:200px;height:64px;margin-top:-32px;transform-origin:0 50%;
-  background:linear-gradient(90deg,rgba(255,209,102,.8),rgba(255,209,102,0));clip-path:polygon(0 45%,100% 0,100% 100%,0 55%);
-  animation:sweep 3.2s linear infinite}
-@keyframes sweep{from{transform:rotate(0)}to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.beam{animation-duration:12s}}
+.arena-frame{position:relative;width:clamp(100px,24vh,132px);height:clamp(100px,24vh,132px);border-radius:22px;overflow:hidden;
+  background:
+    linear-gradient(to right,hsl(var(--border) / .45) 1px,transparent 1px) 0 0 / 26px 26px,
+    linear-gradient(to bottom,hsl(var(--border) / .45) 1px,transparent 1px) 0 0 / 26px 26px,
+    hsl(var(--muted));
+  border:2px solid hsl(var(--border));box-shadow:inset 0 0 18px hsl(var(--foreground) / .08)}
+.hero-dot{position:absolute;left:50%;top:56%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;
+  background:hsl(var(--secondary));box-shadow:0 0 0 4px hsl(var(--secondary) / .24);
+  animation:pulse 1.8s ease-in-out infinite}
+.bot{position:absolute;width:18px;height:16px;border-radius:4px;background:#e5483b;
+  box-shadow:inset 0 5px 0 rgba(0,0,0,.28)}
+.bot::before,.bot::after{content:"";position:absolute;top:5px;width:3px;height:3px;border-radius:50%;background:#fff}
+.bot::before{left:4px}.bot::after{right:4px}
+.bot-a{left:22%;top:22%;animation:stepA 1.8s ease-in-out infinite}
+.bot-b{right:20%;top:24%;animation:stepB 1.8s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+@keyframes stepA{0%,100%{transform:translate(0,0)}50%{transform:translate(10px,10px)}}
+@keyframes stepB{0%,100%{transform:translate(0,0)}50%{transform:translate(-10px,10px)}}
+@media (prefers-reduced-motion:reduce){.hero-dot,.bot-a,.bot-b,#load{animation:none;transition:none}}
 #msg{min-height:1.4em;font-size:14px;color:hsl(var(--muted-foreground))}
 #err{display:none;width:100%;box-sizing:border-box;font-size:14px;line-height:1.5;
   color:hsl(var(--foreground));background:hsl(var(--muted));border:1px solid hsl(var(--border));
@@ -88,14 +94,15 @@ h1{margin:0;font-size:clamp(22px,6vw,30px);font-weight:600;letter-spacing:-0.015
   font-size:12px;color:hsl(var(--muted-foreground));z-index:3}
 #toast-region{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:10;pointer-events:none}
 #toast{position:fixed;inset:auto auto calc(18px + env(safe-area-inset-bottom)) 50%;transform:translateX(-50%) translateY(8px);
-  margin:0;padding:8px 12px 8px 16px;border-radius:9999px;
+  margin:0;padding:8px 12px 8px 16px;border-radius:18px;max-width:min(92vw,520px);box-sizing:border-box;
   background:hsl(var(--card));color:hsl(var(--foreground));border:1px solid hsl(var(--border));
-  box-shadow:0 8px 24px rgba(0,0,0,.35);display:none;align-items:center;gap:10px;
-  font:600 14px/1.25 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  box-shadow:0 8px 24px rgba(0,0,0,.32);display:none;align-items:center;gap:10px;
+  font:600 13px/1.35 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
   opacity:0;pointer-events:auto;transition:opacity .2s,transform .2s;transition-behavior:allow-discrete}
 #toast:is(:popover-open,.show){display:inline-flex;opacity:1;transform:translateX(-50%) translateY(0)}
-#toast button{appearance:none;border:none;background:hsl(var(--muted));color:hsl(var(--foreground));
-  width:22px;height:22px;border-radius:9999px;display:inline-flex;align-items:center;justify-content:center;
+#toast-txt{word-break:break-word;user-select:text;-webkit-user-select:text}
+#toast button{appearance:none;border:none;background:hsl(var(--muted));color:hsl(var(--foreground));flex:none;
+  min-width:24px;min-height:24px;border-radius:9999px;display:inline-flex;align-items:center;justify-content:center;
   font-size:14px;line-height:1;cursor:pointer;padding:0}
 #toast button:hover{background:hsl(var(--primary));color:hsl(var(--primary-foreground))}
 #toast button:focus-visible{background:hsl(var(--primary));color:hsl(var(--primary-foreground));outline:2px solid hsl(var(--primary));outline-offset:2px}
@@ -108,21 +115,20 @@ h1{margin:0;font-size:clamp(22px,6vw,30px);font-weight:600;letter-spacing:-0.015
   .card{flex-direction:row;flex-wrap:wrap;justify-content:center;width:min(520px,100%);gap:14px 20px;padding:16px 22px;text-align:left}
   .card-body{display:flex;flex-direction:column;align-items:flex-start;gap:8px;flex:1;min-width:200px}
   .title-row{justify-content:flex-start}
-  .lh-frame{width:96px;height:96px;flex:none}
-  .lh{transform:translate(-50%,-50%) scale(.76)}
+  .arena-frame{width:92px;height:92px;flex:none}
 }
 </style>
 </head>
 <body>
 <main id="wrap">
-  <canvas id="glcanvas" tabindex="0" role="application" aria-label="Pettu Lighthouse: guide boats past the rocks with your lighthouse beam. On touch screens aim the beam with the joystick in the bottom corner; with a mouse, move it to aim; or use A and D or Left and Right arrow keys. Press P to pause, M to toggle sound, and R to retry."></canvas>
+  <canvas id="glcanvas" tabindex="0" role="application" aria-label="Robots Rush: outsmart pursuing robots on a grid by luring them into collisions. Tap or click an adjacent tile to move, or tap yourself to wait. Keyboard: move in 8 directions with numpad 1 to 9, vi keys h j k l y u b n, arrow keys with Home End PageUp PageDown, or W A S D and Q E Z C; press period, 5, or Space to wait; T for safe teleport, R for random teleport, Shift+L for last stand, G to toggle ghosts, P or Escape to pause, M to toggle sound, and Shift+N for a new run."></canvas>
   <nav id="a11y-controls" class="a11y-layer" aria-label="Game controls"></nav>
   <div id="load">
     <div class="card">
-      <div class="lh-frame" aria-hidden="true"><div class="lh"><div class="beam"></div><div class="roof"></div><div class="lamp"></div><div class="tower"></div><div class="rock"></div></div></div>
+      <div class="arena-frame" aria-hidden="true"><div class="bot bot-a"></div><div class="bot bot-b"></div><div class="hero-dot"></div></div>
       <div class="card-body">
-        <div class="title-row"><h1>Pettu Lighthouse</h1><span class="pill">Preview</span></div>
-        <div id="msg">Lighting the lamp…</div>
+        <div class="title-row"><h1>Robots Rush</h1><span class="pill">Preview</span></div>
+        <div id="msg">Booting arena…</div>
         <div id="err" role="alert"></div>
       </div>
     </div>
@@ -140,13 +146,28 @@ h1{margin:0;font-size:clamp(22px,6vw,30px);font-weight:600;letter-spacing:-0.015
   var msg = document.getElementById("msg"), errBox = document.getElementById("err"), loadEl = document.getElementById("load");
   var toastEl = document.getElementById("toast"), toastTxt = document.getElementById("toast-txt"), toastClose = document.getElementById("toast-close"), liveEl = document.getElementById("live");
   var a11yEl = document.getElementById("a11y-controls");
-  var toastTimer = 0, liveTimer = 0;
+  var toastTimer = 0, liveTimer = 0, lastLive = "";
+
+  var lightMql = window.matchMedia ? window.matchMedia("(prefers-color-scheme: light)") : null;
+  var reduceMql = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+  var isLight = lightMql ? lightMql.matches : false;
+  var isReduced = reduceMql ? reduceMql.matches : false;
+  if (lightMql && typeof lightMql.addEventListener === "function") {
+    lightMql.addEventListener("change", function(e){ isLight = e.matches; });
+  }
+  if (reduceMql && typeof reduceMql.addEventListener === "function") {
+    reduceMql.addEventListener("change", function(e){ isReduced = e.matches; });
+  }
+
   function announceLive(text){
     clearTimeout(liveTimer);
+    var out = text === lastLive ? text + "\u00A0" : text;
+    lastLive = out;
     liveEl.textContent = "";
-    liveTimer = setTimeout(function(){ liveEl.textContent = text; }, 20);
+    liveTimer = setTimeout(function(){ liveEl.textContent = out; }, 20);
   }
-  function pettu_sync(jsonStr){
+
+  function robots_sync(jsonStr){
     var data;
     try { data = JSON.parse(jsonStr); } catch (e) { return; }
     var active = a11yEl.contains(document.activeElement) ? document.activeElement : null;
@@ -165,8 +186,8 @@ h1{margin:0;font-size:clamp(22px,6vw,30px);font-weight:600;letter-spacing:-0.015
         btn.dataset.arg = String(item.arg || 0);
         if (item.id) btn.dataset.id = item.id;
         btn.addEventListener("click", function(){
-          if (typeof wasm_exports !== "undefined" && wasm_exports && typeof wasm_exports.pettu_action === "function") {
-            wasm_exports.pettu_action(item.code, item.arg || 0);
+          if (typeof wasm_exports !== "undefined" && wasm_exports && typeof wasm_exports.robots_action === "function") {
+            wasm_exports.robots_action(item.code, item.arg || 0);
           }
         });
         if (activeCode !== null && btn.dataset.code === activeCode && btn.dataset.arg === activeArg) {
@@ -181,12 +202,11 @@ h1{margin:0;font-size:clamp(22px,6vw,30px);font-weight:600;letter-spacing:-0.015
     else if (active) reportFocus(0, 0);
     if (data.announce) announceLive(data.announce);
   }
-  window.pettu_sync = pettu_sync;
-  // Tell the game which hidden button has keyboard focus so it can draw a
-  // focus ring on the matching canvas control.
+  window.robots_sync = robots_sync;
+
   function reportFocus(code, arg){
-    if (typeof wasm_exports !== "undefined" && wasm_exports && typeof wasm_exports.pettu_focus === "function") {
-      wasm_exports.pettu_focus(code, arg);
+    if (typeof wasm_exports !== "undefined" && wasm_exports && typeof wasm_exports.robots_focus === "function") {
+      wasm_exports.robots_focus(code, arg);
     }
   }
   a11yEl.addEventListener("focusin", function(e){
@@ -196,62 +216,56 @@ h1{margin:0;font-size:clamp(22px,6vw,30px);font-weight:600;letter-spacing:-0.015
   a11yEl.addEventListener("focusout", function(e){
     if (!a11yEl.contains(e.relatedTarget)) reportFocus(0, 0);
   });
+
   function hideToast(){
     clearTimeout(toastTimer);
     if (typeof toastEl.hidePopover === "function") { try { toastEl.hidePopover(); } catch (e) {} }
     toastEl.classList.remove("show");
   }
-  function showToast(text){
+  function showToast(text, duration){
     clearTimeout(toastTimer);
     toastTxt.textContent = text;
     if (typeof toastEl.showPopover === "function") { try { toastEl.showPopover(); } catch (e) {} }
     toastEl.classList.add("show");
-    if (typeof document.ariaNotify === "function") { try { document.ariaNotify(text); } catch (e) {} }
-    else { announceLive(text); }
+    announceLive(text);
     toastTimer = setTimeout(function(){
       if (!toastEl.contains(document.activeElement)) hideToast();
-    }, 3200);
+    }, duration || 3500);
   }
   toastClose.addEventListener("click", hideToast);
   toastEl.addEventListener("focusout", function(){ toastTimer = setTimeout(hideToast, 1500); });
 
   function legacyCopy(text){
+    var prev = document.activeElement;
     try {
       var ta = document.createElement("textarea");
       ta.value = text;
       ta.setAttribute("readonly", "");
-      ta.style.cssText = "position:fixed;left:-9999px;top:0";
+      ta.style.cssText = "position:fixed;inset-block-start:0;opacity:0";
       document.body.appendChild(ta);
       ta.select();
       var ok = document.execCommand("copy");
       document.body.removeChild(ta);
-      if (ok) { showToast("Copied!"); return; }
-    } catch (e) {}
-    try { window.prompt("Copy your Daily Storm result:", text); } catch (e) {}
+      if (prev && typeof prev.focus === "function") { try { prev.focus({ preventScroll: true }); } catch (e) {} }
+      if (ok) { showToast("Copied!", 3500); return; }
+    } catch (e) {
+      if (prev && typeof prev.focus === "function") { try { prev.focus({ preventScroll: true }); } catch (e2) {} }
+    }
+    showToast(text, 8000);
   }
 
-  function copyFallback(text){
+  function doShare(text){
     if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
-      navigator.clipboard.writeText(text).then(function(){ showToast("Copied!"); }).catch(function(){ legacyCopy(text); });
+      navigator.clipboard.writeText(text).then(function(){
+        showToast("Copied!", 3500);
+      }).catch(function(){
+        legacyCopy(text);
+      });
     } else {
       legacyCopy(text);
     }
   }
 
-  function doShare(text){
-    if (typeof navigator.share === "function") {
-      try {
-        Promise.resolve(navigator.share({ text: text })).then(function(){
-          showToast("Shared!");
-        }).catch(function(err){
-          if (err && err.name === "AbortError") return;
-          copyFallback(text);
-        });
-        return;
-      } catch (e) {}
-    }
-    copyFallback(text);
-  }
   var failed = false, ready = false;
   function fail(text){
     if (failed || ready) return;
@@ -272,20 +286,16 @@ h1{margin:0;font-size:clamp(22px,6vw,30px);font-weight:600;letter-spacing:-0.015
   window.addEventListener("error", function(e){ if (!ready) fail("The game failed to start: " + (e.message || "script error")); });
   window.addEventListener("unhandledrejection", function(e){ if (!ready) fail("The game failed to start: " + (e.reason && e.reason.message || e.reason)); });
 
-  // WebGL is required.
   var probe = document.createElement("canvas");
   var hasGL = !!(window.WebGLRenderingContext && (probe.getContext("webgl") || probe.getContext("experimental-webgl")));
   if (!hasGL) { fail("Sorry — this game needs WebGL, which is unavailable or disabled in this browser. Try enabling hardware acceleration or another browser."); return; }
-  // miniquad reports fatal problems with alert(); show them in the page instead.
   window.alert = function(t){ fail(String(t)); };
 
-  // Cap the device pixel ratio for performance on very dense screens.
   var realDpr = window.devicePixelRatio || 1;
   try { Object.defineProperty(window, "devicePixelRatio", { get: function(){ return Math.min(realDpr, 2); } }); } catch (e) {}
 
   var canvas = document.getElementById("glcanvas");
   canvas.addEventListener("pointerdown", function(){ canvas.focus(); });
-  // Let Tab move focus out of the canvas into the hidden controls without miniquad swallowing it.
   wrapEl.addEventListener("keydown", function(e){ if (e.key === "Tab") e.stopPropagation(); }, true);
   document.addEventListener("gesturestart", function(e){ e.preventDefault(); });
 
@@ -319,16 +329,16 @@ h1{margin:0;font-size:clamp(22px,6vw,30px);font-weight:600;letter-spacing:-0.015
     });
   }
 
-  function pettuPlugin(){
+  function robotsPlugin(){
     var params = new URLSearchParams(location.search);
     function str(p, l){ return UTF8ToString(p, l); }
     miniquad_add_plugin({
-      name: "pettu",
+      name: "robots",
       version: 1,
       register_plugin: function(io){
-        io.env.pettu_log = function(p, l){ console.log(str(p, l)); };
-        io.env.pettu_store_set = function(kp, kl, vp, vl){ try { localStorage.setItem(str(kp, kl), str(vp, vl)); } catch (e) {} };
-        io.env.pettu_store_get = function(kp, kl, buf, len){
+        io.env.robots_log = function(p, l){ console.log(str(p, l)); };
+        io.env.robots_store_set = function(kp, kl, vp, vl){ try { localStorage.setItem(str(kp, kl), str(vp, vl)); } catch (e) {} };
+        io.env.robots_store_get = function(kp, kl, buf, len){
           var v = null;
           try { v = localStorage.getItem(str(kp, kl)); } catch (e) {}
           if (v === null) return -1;
@@ -337,13 +347,13 @@ h1{margin:0;font-size:clamp(22px,6vw,30px);font-weight:600;letter-spacing:-0.015
           new Uint8Array(wasm_memory.buffer, buf, n).set(bytes.subarray(0, n));
           return n;
         };
-        io.env.pettu_query_int = function(kp, kl){
+        io.env.robots_query_int = function(kp, kl){
           var v = params.get(str(kp, kl));
           if (v === null) return -1;
           var n = parseInt(v, 10);
           return isNaN(n) || n < 0 ? (v === "" ? 1 : -1) : n;
         };
-        io.env.pettu_query_str = function(kp, kl, buf, len){
+        io.env.robots_query_str = function(kp, kl, buf, len){
           var k = str(kp, kl);
           if (!params.has(k)) return -1;
           var v = params.get(k) || "";
@@ -352,16 +362,18 @@ h1{margin:0;font-size:clamp(22px,6vw,30px);font-weight:600;letter-spacing:-0.015
           new Uint8Array(wasm_memory.buffer, buf, n).set(bytes.subarray(0, n));
           return n;
         };
-        io.env.pettu_share = function(p, l){ doShare(str(p, l)); };
-        io.env.pettu_sync = function(p, l){ pettu_sync(str(p, l)); };
-        io.env.pettu_coarse_pointer = function(){
+        io.env.robots_share = function(p, l){ doShare(str(p, l)); };
+        io.env.robots_sync = function(p, l){ robots_sync(str(p, l)); };
+        io.env.robots_coarse_pointer = function(){
           try { return window.matchMedia("(pointer: coarse)").matches ? 1 : 0; } catch (e) { return 0; }
         };
-        io.env.pettu_ready = function(){
+        io.env.robots_theme = function(){ return isLight ? 1 : 0; };
+        io.env.robots_reduced_motion = function(){ return isReduced ? 1 : 0; };
+        io.env.robots_ready = function(){
           ready = true;
           loadEl.classList.add("done");
           loadEl.setAttribute("aria-hidden", "true");
-          setTimeout(function(){ loadEl.style.display = "none"; }, 500);
+          setTimeout(function(){ loadEl.style.display = "none"; }, 450);
           canvas.focus();
         };
       }
@@ -370,17 +382,15 @@ h1{margin:0;font-size:clamp(22px,6vw,30px);font-weight:600;letter-spacing:-0.015
 
   function start(){
     msg.textContent = "Loading 0%";
-    // The vendored bundle's quad_net plugin assigns an undeclared global in strict mode.
     window.register_plugin = undefined;
-    Promise.all([fetchWasm("pettu-lighthouse.wasm"), script("mq_js_bundle.js")]).then(function(res){
+    Promise.all([fetchWasm("robots-rush.wasm"), script("mq_js_bundle.js")]).then(function(res){
       msg.textContent = "Starting…";
-      pettuPlugin();
+      robotsPlugin();
       var url = URL.createObjectURL(new Blob([res[0]], { type: "application/wasm" }));
       load(url);
       setTimeout(function(){ if (!ready) fail("The game is taking unusually long to start. Your browser may not support WebAssembly or WebGL."); }, 20000);
     }).catch(function(e){ fail("Could not load the game: " + e.message); });
   }
-  // Fetch only after the loading screen has painted.
   requestAnimationFrame(function(){ setTimeout(start, 0); });
 })();
 </script>
