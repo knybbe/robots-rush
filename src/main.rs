@@ -104,10 +104,19 @@ impl Session {
     }
 }
 
+#[derive(Default, Clone, Copy)]
+struct KeyFrame {
+    shift_l: bool,
+    plain_l: bool,
+    shift_n: bool,
+    plain_n: bool,
+}
+
 #[derive(Default)]
 struct InputCollector {
     touches: Vec<(miniquad::TouchPhase, u64, f32, f32)>,
     mouse: bool,
+    keys: KeyFrame,
 }
 
 impl miniquad::EventHandler for InputCollector {
@@ -121,6 +130,28 @@ impl miniquad::EventHandler for InputCollector {
     }
     fn mouse_button_down_event(&mut self, _b: miniquad::MouseButton, _x: f32, _y: f32) {
         self.mouse = true;
+    }
+    fn key_down_event(&mut self, keycode: miniquad::KeyCode, keymods: miniquad::KeyMods, repeat: bool) {
+        if repeat {
+            return;
+        }
+        match keycode {
+            miniquad::KeyCode::L => {
+                if keymods.shift {
+                    self.keys.shift_l = true;
+                } else {
+                    self.keys.plain_l = true;
+                }
+            }
+            miniquad::KeyCode::N => {
+                if keymods.shift {
+                    self.keys.shift_n = true;
+                } else {
+                    self.keys.plain_n = true;
+                }
+            }
+            _ => {}
+        }
     }
 }
 
@@ -165,6 +196,7 @@ struct App {
     input_sub: usize,
     ui_touch: Option<u64>,
     touch_pos: Vec2,
+    key_frame: KeyFrame,
     state_dirty: bool,
     state_reason: &'static str,
     ui_sig: String,
@@ -223,6 +255,7 @@ impl App {
             input_sub,
             ui_touch: None,
             touch_pos: vec2(-1000.0, -1000.0),
+            key_frame: KeyFrame::default(),
             state_dirty: true,
             state_reason: "init",
             ui_sig: String::new(),
@@ -818,6 +851,7 @@ impl App {
     fn read_pointer(&mut self, dpi: f32) {
         let mut col = InputCollector::default();
         macroquad::input::utils::repeat_all_miniquad_input(&mut col, self.input_sub);
+        self.key_frame = col.keys;
         if !col.touches.is_empty() {
             self.touch_mode = true;
         } else if col.mouse && self.ui_touch.is_none() {
@@ -1058,8 +1092,8 @@ impl App {
 
         // Bottom version badge.
         let badge = format!("v{VERSION} · {GIT_SHA}");
-        self.ui.text(&badge, 12.0, sh - 14.0, 12.5, th.ink_dim, Align::Left);
-        self.ui.text("© Kim Nyberg", sw - 12.0, sh - 14.0, 12.5, th.ink_dim, Align::Right);
+        self.ui.text(&badge, 12.0, sh - 14.0, 13.0, th.ink_dim, Align::Left);
+        self.ui.text("© Kim Nyberg", sw - 12.0, sh - 14.0, 13.0, th.ink_dim, Align::Right);
 
         if ghost_clicked || is_key_pressed(KeyCode::G) {
             self.toggle_ghosts();
@@ -1478,8 +1512,8 @@ impl App {
             let step = ((r.h - 42.0) / 3.0).clamp(46.0, 74.0);
             for (i, (lbl, val)) in rows.iter().enumerate() {
                 let y = r.y + 52.0 + i as f32 * step;
-                self.ui.text(lbl, cx, y, 11.5, th.ink_dim, Align::Center);
-                self.ui.text(val, cx, y + 20.0, 21.0, th.ink, Align::Center);
+                self.ui.text(lbl, cx, y, 13.0, th.ink_dim, Align::Center);
+                self.ui.text(val, cx, y + 21.0, 21.0, th.ink, Align::Center);
             }
         } else {
             let slots = 3.0;
@@ -1491,16 +1525,17 @@ impl App {
             ];
             for (i, (lbl, val)) in items.iter().enumerate() {
                 let cx = r.x + sw * (i as f32 + 0.5);
-                let lsz = self.ui.fit_size(lbl, 10.5 * k, sw - 6.0);
-                let vsz = self.ui.fit_size(val, 17.5 * k, sw - 6.0);
-                self.ui.text(lbl, cx, r.y + r.h * 0.30, lsz, th.ink_dim, Align::Center);
-                self.ui.text(val, cx, r.y + r.h * 0.69, vsz, th.ink, Align::Center);
+                let lsz = self.ui.fit_size(lbl, (12.5 * k).max(12.5), sw - 6.0);
+                let vsz = self.ui.fit_size(val, 18.0 * k, sw - 6.0);
+                self.ui.text(lbl, cx, r.y + r.h * 0.29, lsz, th.ink_dim, Align::Center);
+                self.ui.text(val, cx, r.y + r.h * 0.70, vsz, th.ink, Align::Center);
             }
         }
     }
 
     fn handle_game_keys(&mut self) {
         let shift = is_key_down(KeyCode::LeftShift) || is_key_down(KeyCode::RightShift);
+        let kf = self.key_frame;
 
         if is_key_pressed(KeyCode::P) || is_key_pressed(KeyCode::Escape) {
             if self.session.as_ref().is_some_and(|s| s.last_stand) && is_key_pressed(KeyCode::Escape)
@@ -1523,12 +1558,12 @@ impl App {
             return;
         }
         // Shift+L = Last Stand (lowercase `l` is vi East!).
-        if shift && is_key_pressed(KeyCode::L) {
+        if kf.shift_l || (shift && is_key_pressed(KeyCode::L)) {
             self.toggle_last_stand();
             return;
         }
         // Shift+N = New run (lowercase `n` is vi South-East!).
-        if shift && is_key_pressed(KeyCode::N) {
+        if kf.shift_n || (shift && is_key_pressed(KeyCode::N)) {
             self.restart_current_mode();
             return;
         }
@@ -1575,7 +1610,7 @@ impl App {
             Some((-1, 0))
         } else if is_key_pressed(KeyCode::Kp6)
             || is_key_pressed(KeyCode::Key6)
-            || (!shift && is_key_pressed(KeyCode::L))
+            || (kf.plain_l && !kf.shift_l)
             || is_key_pressed(KeyCode::Right)
             || is_key_pressed(KeyCode::D)
         {
@@ -1603,7 +1638,7 @@ impl App {
             Some((-1, 1))
         } else if is_key_pressed(KeyCode::Kp3)
             || is_key_pressed(KeyCode::Key3)
-            || (!shift && is_key_pressed(KeyCode::N))
+            || (kf.plain_n && !kf.shift_n)
             || is_key_pressed(KeyCode::PageDown)
             || is_key_pressed(KeyCode::C)
         {

@@ -48,7 +48,7 @@ html,body{margin:0;height:100%;background:hsl(var(--background));color:hsl(var(-
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #glcanvas{display:block;width:100%;height:100%;outline:none;touch-action:none;background:hsl(var(--background))}
 #load{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
-  background:hsl(var(--background));color:hsl(var(--foreground));transition:opacity .4s;z-index:2;text-align:center;
+  background:hsl(var(--background));color:hsl(var(--foreground));transition:opacity .32s;z-index:2;text-align:center;
   padding:calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(36px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
   box-sizing:border-box}
 #load.done{opacity:0;pointer-events:none}
@@ -373,7 +373,7 @@ h1{margin:0;font-size:clamp(22px,6vw,30px);font-weight:600;letter-spacing:-0.015
           ready = true;
           loadEl.classList.add("done");
           loadEl.setAttribute("aria-hidden", "true");
-          setTimeout(function(){ loadEl.style.display = "none"; }, 450);
+          setTimeout(function(){ loadEl.style.display = "none"; }, 350);
           canvas.focus();
         };
       }

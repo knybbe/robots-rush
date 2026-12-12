@@ -44,7 +44,7 @@ impl Theme {
         Theme {
             light: false,
             bg: Color::new(0.033, 0.059, 0.110, 1.0),
-            surface: Color::new(0.059, 0.094, 0.165, 0.98),
+            surface: Color::new(0.059, 0.094, 0.165, 1.0),
             surface_edge: Color::new(0.18, 0.29, 0.45, 1.0),
             tile_a: Color::new(0.082, 0.128, 0.214, 1.0),
             tile_b: Color::new(0.070, 0.110, 0.188, 1.0),
@@ -56,10 +56,10 @@ impl Theme {
             primary: Color::new(0.22, 0.74, 0.97, 1.0),
             primary_hot: Color::new(0.46, 0.84, 0.99, 1.0),
             primary_ink: Color::new(0.033, 0.059, 0.110, 1.0),
-            btn: Color::new(0.090, 0.145, 0.245, 0.98),
+            btn: Color::new(0.090, 0.145, 0.245, 1.0),
             btn_hot: Color::new(0.140, 0.225, 0.365, 1.0),
             btn_edge: Color::new(0.23, 0.37, 0.55, 1.0),
-            btn_disabled: Color::new(0.068, 0.105, 0.175, 0.75),
+            btn_disabled: Color::new(0.062, 0.098, 0.162, 1.0),
             hero: Color::new(0.22, 0.91, 0.56, 1.0),
             hero_core: Color::new(0.03, 0.12, 0.08, 1.0),
             hero_ring: Color::new(0.22, 0.91, 0.56, 0.24),
@@ -80,7 +80,7 @@ impl Theme {
         Theme {
             light: true,
             bg: Color::new(0.941, 0.965, 1.0, 1.0),
-            surface: Color::new(1.0, 1.0, 1.0, 0.99),
+            surface: Color::new(1.0, 1.0, 1.0, 1.0),
             surface_edge: Color::new(0.72, 0.82, 0.94, 1.0),
             tile_a: Color::new(0.922, 0.950, 0.990, 1.0),
             tile_b: Color::new(0.892, 0.928, 0.982, 1.0),
@@ -88,14 +88,14 @@ impl Theme {
             tile_adj_edge: Color::new(0.06, 0.54, 0.36, 0.40),
             tile_hover: Color::new(0.74, 0.88, 0.96, 1.0),
             ink: Color::new(0.044, 0.098, 0.176, 1.0),
-            ink_dim: Color::new(0.27, 0.36, 0.48, 1.0),
+            ink_dim: Color::new(0.18, 0.26, 0.37, 1.0),
             primary: Color::new(0.018, 0.298, 0.439, 1.0),
             primary_hot: Color::new(0.015, 0.235, 0.355, 1.0),
             primary_ink: Color::new(1.0, 1.0, 1.0, 1.0),
             btn: Color::new(0.945, 0.972, 1.0, 1.0),
             btn_hot: Color::new(0.865, 0.925, 0.990, 1.0),
-            btn_edge: Color::new(0.60, 0.73, 0.88, 1.0),
-            btn_disabled: Color::new(0.92, 0.95, 0.98, 0.65),
+            btn_edge: Color::new(0.58, 0.71, 0.87, 1.0),
+            btn_disabled: Color::new(0.915, 0.945, 0.985, 1.0),
             hero: Color::new(0.04, 0.56, 0.34, 1.0),
             hero_core: Color::new(1.0, 1.0, 1.0, 1.0),
             hero_ring: Color::new(0.04, 0.56, 0.34, 0.20),
@@ -133,12 +133,12 @@ pub struct Ui {
     pub k: f32,
     pub theme: Theme,
     pub p: Pointer,
-    warmed: bool,
+    warmed_dpi: u32,
     pub buttons: Vec<(String, Rect)>,
 }
 
 const GLYPHS: &str = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~·×©";
-const FONT_SIZES: [u16; 4] = [16, 24, 36, 56];
+const FONT_SIZES: [u16; 4] = [13, 16, 24, 36];
 
 pub fn draw_rounded_rect(r: Rect, radius: f32, color: Color) {
     let rad = radius.min(r.w * 0.5).min(r.h * 0.5).max(0.0);
@@ -149,13 +149,25 @@ pub fn draw_rounded_rect(r: Rect, radius: f32, color: Color) {
     draw_rectangle(r.x + rad, r.y, (r.w - rad * 2.0).max(0.0), r.h, color);
     draw_rectangle(r.x, r.y + rad, rad, (r.h - rad * 2.0).max(0.0), color);
     draw_rectangle(r.right() - rad, r.y + rad, rad, (r.h - rad * 2.0).max(0.0), color);
-    for (cx, cy) in [
-        (r.x + rad, r.y + rad),
-        (r.right() - rad, r.y + rad),
-        (r.x + rad, r.bottom() - rad),
-        (r.right() - rad, r.bottom() - rad),
+    let segs = 6;
+    let step = std::f32::consts::FRAC_PI_2 / segs as f32;
+    for (cx, cy, a_start) in [
+        (r.x + rad, r.y + rad, std::f32::consts::PI),
+        (r.right() - rad, r.y + rad, 3.0 * std::f32::consts::FRAC_PI_2),
+        (r.right() - rad, r.bottom() - rad, 0.0),
+        (r.x + rad, r.bottom() - rad, std::f32::consts::FRAC_PI_2),
     ] {
-        draw_circle(cx, cy, rad, color);
+        let center = vec2(cx, cy);
+        for i in 0..segs {
+            let a0 = a_start + i as f32 * step;
+            let a1 = a0 + step;
+            draw_triangle(
+                center,
+                vec2(cx + a0.cos() * rad, cy + a0.sin() * rad),
+                vec2(cx + a1.cos() * rad, cy + a1.sin() * rad),
+                color,
+            );
+        }
     }
 }
 
@@ -177,30 +189,31 @@ impl Ui {
             k: 1.0,
             theme: Theme::dark(),
             p,
-            warmed: false,
+            warmed_dpi: 0,
             buttons: Vec::new(),
         }
     }
 
+    /// Pre-warm all fixed logical font sizes at the active `miniquad::window::dpi_scale()`
+    /// before any draw batch is queued so macroquad's glyph atlas never reallocates mid-frame.
     pub fn warm_fonts(&mut self) {
-        if self.warmed {
+        let bits = self.dpi.to_bits();
+        if self.warmed_dpi == bits {
             return;
         }
-        self.warmed = true;
-        let chars: Vec<char> = GLYPHS.chars().collect();
-        let font = get_default_font();
+        self.warmed_dpi = bits;
         for fs in FONT_SIZES {
-            font.populate_font_cache(&chars, fs);
+            let _ = measure_text(GLYPHS, None, fs, 1.0);
         }
     }
 
     fn font_px(&self, size: f32) -> (u16, f32) {
-        let want = (size * self.dpi).max(6.0);
+        let want = size.max(6.0);
         let fs = FONT_SIZES
             .into_iter()
             .min_by(|&a, &b| (a as f32 - want).abs().partial_cmp(&(b as f32 - want).abs()).unwrap())
-            .unwrap_or(24);
-        (fs, want / fs as f32 / self.dpi)
+            .unwrap_or(22);
+        (fs, want / fs as f32)
     }
 
     pub fn text_size(&self, s: &str, size: f32) -> Vec2 {
@@ -314,9 +327,9 @@ impl Ui {
             let sz = self.fit_size(title, (r.h * 0.35).min(18.0 * self.k), pad_w);
             self.text(title, r.x + r.w / 2.0, r.y + r.h / 2.0, sz, fg, Align::Center);
         } else {
-            let t_sz = self.fit_size(title, (r.h * 0.31).min(17.0 * self.k), pad_w);
-            let s_sz = self.fit_size(sub, (r.h * 0.23).min(13.0 * self.k), pad_w);
-            self.text(title, r.x + r.w / 2.0, r.y + r.h * 0.37, t_sz, fg, Align::Center);
+            let t_sz = self.fit_size(title, (r.h * 0.32).min(17.5 * self.k), pad_w);
+            let s_sz = self.fit_size(sub, (r.h * 0.25).clamp(13.0, 14.0 * self.k), pad_w);
+            self.text(title, r.x + r.w / 2.0, r.y + r.h * 0.36, t_sz, fg, Align::Center);
             self.text(sub, r.x + r.w / 2.0, r.y + r.h * 0.72, s_sz, sub_fg, Align::Center);
         }
         clicked
