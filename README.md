@@ -1,53 +1,54 @@
-# Pettu Lighthouse
+# Robots Rush
 
-A small pixel-art browser game (v0.1.2, Preview). You are the lighthouse keeper on
-Pettu island in the Särkisalo archipelago, Finland, on a stormy night. Boats
-feel their way through the dark toward the little harbor below the lighthouse.
-Swing the beam to show them the channel. A captain only follows the channel
-while their boat is lit, plus a moment of trust afterwards (the ring around
-each boat). In the dark a boat keeps its heading and drifts with the wind, and
-the rocks are only visible in your light or when lightning flashes.
+A fast, phone-first tactical browser game (v0.1.0, **Preview**) inspired by classic BSD Unix `robots`. Outsmart a relentless swarm of pursuing bots on a `11×13` arena grid: every turn you step or wait, every robot steps one tile straight toward you (diagonals allowed), and any robots that collide—or walk into an existing `#` scrap heap—detonate into new scrap.
 
-Play: https://knybbe.github.io/pettu-lighthouse/ (placeholder)
+Play: https://knybbe.github.io/robots-rush/ (Preview)
 
-- **5 campaign levels**: tutorial, busy evening, wind, sea fog, full storm
-- **Daily Storm**: a deterministic daily storm seeded from the current UTC
-  date, identical for every keeper that day, with today's best score saved and
-  one-tap emoji Share (`?daily` opens it directly)
-- Win by bringing enough boats home. Stars: 3 for no wrecks, 2 for one, 1 otherwise
-- Progress and daily best are saved in the browser (`localStorage`)
+- **Play & Daily Board**: jump into a fresh random-seed run at any time, or play today's UTC **Daily Board** where everyone gets the exact same board layouts and deterministic teleport rolls, with per-date best scores and one-tap Share.
+- **Ghost preview**: toggleable trajectory overlay (ON by default) showing where robots will step if you hold position, collision sparks (`✦`), and hazard brackets when waiting or stepping onto a neighbor would be fatal.
+- **Tactical tools**: limited **Safe teleports** (3 at start, +1 every 3rd cleared board up to 5), unlimited risky **Random teleports**, and **Last Stand** (~6 steps/s automated stand-your-ground for **2× kill points**, tap or press any key to cancel).
+- **Light & dark**: follows `prefers-color-scheme` automatically using Yearly Labs light/dark tokens (dark default with phosphor-green hero accent) and respects `prefers-reduced-motion`.
+
+## Scoring
+
+| Event | Points |
+| --- | --- |
+| Robot scrapped by collision | `10 pts` |
+| Last Stand bonus (`2×` total per kill during Last Stand) | `+10 pts` |
+| Board cleared (starts at 8 robots, `+4` per board) | `+50 pts` |
+
+Total score = `kills × 10 + last_stand_kills × 10 + boards_cleared × 50`, broken down explicitly on the result screen.
 
 ## Controls
 
 | Action | Touch | Mouse | Keyboard |
 | --- | --- | --- | --- |
-| Aim the beam | on-screen joystick in a bottom corner: the beam turns to the direction you push | the beam follows the cursor (no button needed) | A / D or Left / Right |
-| Joystick side | "Joystick: right / left" button on the title screen and pause menu | same | Tab to the hidden "Joystick" button, Enter |
-| Pause | pause button (top left) | click it | P or Esc |
-| Restart level | Pause → Retry | | R |
-| Mute | speaker button (top right / bottom left in landscape) | click it | M |
-| Confirm / next | tap | click | Enter or Space |
+| Move 1 step (8 directions) | Tap an adjacent tile | Click an adjacent tile (hover highlights) | Numpad `1–9` (or `1–9`), vi keys `h j k l y u b n`, Arrows + `Home`/`End`/`PgUp`/`PgDn`, or `W A S D` + `Q E Z C` |
+| Wait 1 turn | Tap yourself (`@`) | Click yourself (`@`) | `.`, `5` (numpad or top row), or `Space` |
+| Safe teleport | `Safe (n)` button | Click `Safe (n)` | `T` |
+| Random teleport | `Random` button | Click `Random` | `R` |
+| Last Stand (`2×` kills) | `Last Stand` button (tap anywhere to stop) | Click `Last Stand` (click anywhere to stop) | `Shift+L` (`Esc` or move/wait key to stop) |
+| Ghost preview toggle | Ghost button in HUD / Pause | Click `Ghosts: ON/OFF` | `G` |
+| Pause / Resume | Pause button (top-left) | Click Pause | `P` or `Esc` |
+| Sound toggle | Speaker button (top-right) | Click Speaker | `M` |
+| New run | Pause / Result → `New run` | Click `New run` | `Shift+N` in-game (`N` or `Enter` on Title/Result) |
 
-The beam has a top rotation speed and a little inertia, so swinging across
-the map takes time. That delay is where the tension comes from.
+**Keyboard accessibility.** Pressing `Tab` cycles through visually hidden accessible `<button>` controls mirroring the active screen (`Move N/NE/…`, `Wait`, `Safe teleport (n left)`, `Random teleport`, `Last stand`, `Ghosts: on/off`, `Pause`/`Resume`, `New run`, `Daily`, `Share`, `Sound: on/off`), drawing a high-contrast focus ring directly on the matching canvas tile or button.
 
-**Touch joystick.** On touch screens the beam is steered only with the
-joystick (bottom right by default; switch to left on the title screen or in
-the pause menu, saved in `localStorage` as `pettu-lighthouse-joystick-side`).
-Aiming is absolute: push the stick toward where you want the light and the
-beam turns there at its normal speed. The centre 20 % of the stick is a dead
-zone that keeps the last direction, and letting go leaves the beam where you
-pointed. Touches that start elsewhere on the sea do nothing, so you can't
-swing the light by accident, and a second finger can still tap HUD buttons
-while your thumb is on the stick. On desktop the joystick only appears after
-touch input, and it hides again when you use the mouse.
+## Daily Seed & Storage
 
-**Keyboard.** Tab moves through hidden accessible buttons for the current
-screen. The matching canvas button gets a bright focus ring.
+- **Daily Board seed**: the current UTC calendar date (`YYYY-MM-DD`, computed via proleptic Gregorian civil-date math in Rust or overridden with `?daily=YYYY-MM-DD`) is hashed with FNV-1a + a Murmur3 32-bit finalizer (`"robots-rush-daily-v1:" + date`).
+- **Platform-neutral PRNG**: a self-contained 32-bit SplitMix PRNG (`SimRng`) drives all robot spawns across boards and all Safe/Random teleport landing choices, producing bit-for-bit identical sequences on 32-bit WebAssembly and 64-bit native targets for the same seed and player actions.
+- **Persistence** (`localStorage`, prefixed `robots-rush-`):
+  - `robots-rush-best-v1`: all-time best score and board
+  - `robots-rush-daily-YYYY-MM-DD`: best score and board for each UTC date
+  - `robots-rush-ghosts`, `robots-rush-muted`, `robots-rush-tutorial-seen`
+  - Native builds store the same keys under `~/.local/share/robots-rush/`.
+- **Share**: copies `Robots Rush Daily YYYY-MM-DD: <score> pts, board <board> https://knybbe.github.io/robots-rush/` via `navigator.clipboard.writeText`, falling back to a visible copyable text toast if clipboard permissions are unavailable.
 
-## Build and run
+## Build & Run
 
-You need Rust (stable) and the `wasm32-unknown-unknown` target:
+Requires Rust (stable) and the `wasm32-unknown-unknown` target:
 
 ```sh
 rustup target add wasm32-unknown-unknown
@@ -56,12 +57,11 @@ rustup target add wasm32-unknown-unknown
 ### Web
 
 ```sh
-./scripts/build-web.sh                 # builds release wasm, assembles site/
-cd site && python3 -m http.server 8000  # open http://localhost:8000
+./scripts/build-web.sh                  # builds release wasm and assembles site/
+python3 -m http.server 8000 -d site     # open http://127.0.0.1:8000
 ```
 
-`site/` is a self-contained static site (`index.html`, `mq_js_bundle.js` and
-the `.wasm` file). If `wasm-opt` is installed, the script uses it.
+`site/` is a self-contained static bundle (`index.html`, `mq_js_bundle.js`, `robots-rush.wasm`, `.nojekyll`). If `wasm-opt` is installed, `scripts/build-web.sh` runs `wasm-opt -Oz` automatically.
 
 ### Native
 
@@ -69,54 +69,27 @@ the `.wasm` file). If `wasm-opt` is installed, the script uses it.
 cargo run --release
 ```
 
-On Linux, native builds run without sound by default because macroquad's
-audio backend needs the ALSA headers. With `libasound2-dev` installed, use
-`cargo run --release --features native-audio`. Native builds read
-`PETTU_DEBUG=1`, `PETTU_LEVEL=n` and `PETTU_DAILY=YYYY-MM-DD` from the
-environment and save progress under `~/.local/share/pettu-lighthouse/`.
+On Linux, native audio requires ALSA headers (`cargo run --release --features native-audio`); the WebAssembly build always includes synthesised audio. Native builds read `ROBOTS_DEBUG=1`, `ROBOTS_DAILY=YYYY-MM-DD`, `ROBOTS_SEED=N`, `ROBOTS_THEME=light` and `ROBOTS_REDUCED_MOTION=1`.
 
-### URL parameters & debug hooks
+### URL Parameters & Debug Telemetry
 
-- `?daily` jumps straight into today's Daily Storm after the title tap.
-- `?daily=YYYY-MM-DD` overrides the UTC date for Daily Storm (useful for
-  replaying or testing a specific day's storm).
-- `?level=N` goes straight to campaign level `N` after the title tap.
-- `?debug=1` logs machine-readable lines to the browser console (`PETTU {...}`),
-  including state transitions, daily seed and layout hash, boat positions in
-  CSS pixels every 250 ms (`"ev":"boats"`), `spawn`/`saved`/`wreck`/`win`/`lose`
-  events, share payloads, and button rectangles (`"ev":"ui"`). The `boats` lines
-  also carry the beam angle and joystick state (`side`, `visible`, centre,
-  radius, knob offset, target). `"ev":"joy"` logs joystick layout changes,
-  `"ev":"joyside"` logs side toggles, and `"ev":"focus"` logs the canvas
-  control that has keyboard focus (id and rect).
+- `?daily=YYYY-MM-DD` overrides the UTC date for Daily Board.
+- `?seed=N` forces a deterministic integer seed in Play mode.
+- `?debug=1` logs machine-readable `ROBOTS {...}` JSON lines to the browser console after every state transition and turn (including `screen`, `mode`, `game_state`, `board`, `score`, `turns`, `seed`, `safe_teleports`, `w`, `h`, `board_rect`, `tile_px`, `player`, `robots[]`, `scrap[]`, button rects and keyboard focus rects).
 
 ### Tests
 
 ```sh
-cargo test                  # simulation, level balance, Daily Storm validation, WAVs
+cargo test                                              # pure simulation, teleports, daily seed, last stand, WAVs
+cargo clippy --all-targets -- -D warnings               # native lint check
+cargo clippy --target wasm32-unknown-unknown -- -D warnings
+
 cd tests/e2e && npm install
-BASE_URL=http://127.0.0.1:8000 node run.mjs   # session + daily + screenshot matrix
+BASE_URL=http://127.0.0.1:8000 node run.mjs all         # or: a11y | session | daily | shots
 ```
 
-You can also run a single e2e target with `node run.mjs session`,
-`node run.mjs daily`, `node run.mjs a11y`, `node run.mjs joystick` or
-`node run.mjs shots`.
+## Credits & Licence
 
-## Tech
+Design and code: Kim Nyberg.
 
-Rust and [macroquad](https://github.com/not-fl3/macroquad) 0.4, compiled to
-`wasm32-unknown-unknown` and loaded with macroquad's own JS loader, with no
-wasm-bindgen. The world is drawn into two small render targets (a lit pass
-and a dark pass). A GLSL 100 shader combines them using the beam, glow and
-lightning mask, procedural waves and ordered dithering. Sound effects are
-WAVs synthesised in Rust at runtime.
-
-## Credits
-
-Made for Newborg Game Labs. Design and code: Kim Nyberg.
-
-## Licence
-
-© 2026 Kim Nyberg. All rights reserved. See [LICENSE](LICENSE).
-
-Third-party Rust crates (such as macroquad and its dependencies, licensed under MIT / Apache-2.0) retain their own licences.
+© 2026 Kim Nyberg. All rights reserved. **Robots Rush** is proprietary software; see [LICENSE](LICENSE). Third-party Rust crates (such as `macroquad` and its dependencies under MIT / Apache-2.0) retain their own licences.
