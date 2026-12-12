@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pettu Lighthouse</title>
+<meta name="description" content="Keep the lighthouse on Pettu island burning through a stormy archipelago night and guide the boats safely past the rocks. A tiny pixel-art browser game.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f0f6ff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#080e1a">
+<meta property="og:title" content="Pettu Lighthouse">
+<meta property="og:description" content="Guide boats through a stormy archipelago night with your lighthouse beam.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23050a16'/%3E%3Cpath d='M8 4 16 0v9z' fill='%23ffd166' opacity='.55'/%3E%3Crect x='6' y='5' width='4' height='9' fill='%23eee'/%3E%3Crect x='6' y='8' width='4' height='2' fill='%23c33'/%3E%3Crect x='6' y='3' width='4' height='2' fill='%23ffd166'/%3E%3Crect x='5' y='14' width='6' height='2' fill='%23777'/%3E%3C/svg%3E">
+<style>
+:root{
+  color-scheme:light dark;
+  --background:216 100% 97.1%;
+  --foreground:215 60% 10.8%;
+  --muted:213 87.9% 93.5%;
+  --muted-foreground:214 27.5% 40%;
+  --card:0 0% 100%;
+  --primary:201 96% 28%;
+  --primary-foreground:0 0% 100%;
+  --primary-hover:201 96% 23%;
+  --secondary:221 83.2% 53.3%;
+  --border:212 76.3% 88.4%;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --background:223 52.9% 6.7%;
+    --foreground:208 100% 97.1%;
+    --muted:217 32.6% 17.5%;
+    --muted-foreground:208 34.5% 67.1%;
+    --card:222 47.4% 11.2%;
+    --primary:198 93.2% 59.6%;
+    --primary-foreground:223 52.9% 6.7%;
+    --primary-hover:199 95.5% 73.9%;
+    --secondary:213 93.9% 67.8%;
+    --border:214 52% 24.5%;
+  }
+}
+html,body{margin:0;height:100%;background:#050a16;color:hsl(var(--foreground));overflow:hidden;
+  overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;
+  -webkit-tap-highlight-color:transparent;
+  font:16px/1.45 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+#wrap{position:fixed;inset:0;box-sizing:border-box;background:#050a16;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#glcanvas{display:block;width:100%;height:100%;outline:none;touch-action:none;background:#050a16}
+#load{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:hsl(var(--background));color:hsl(var(--foreground));transition:opacity .45s;z-index:2;text-align:center;
+  padding:calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(36px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+  box-sizing:border-box}
+#load.done{opacity:0;pointer-events:none}
+.card{display:flex;flex-direction:column;align-items:center;gap:clamp(12px,2.5vh,18px);
+  width:min(420px,100%);padding:clamp(18px,4vh,30px) clamp(18px,5vw,28px);box-sizing:border-box;
+  background:hsl(var(--card));border:1px solid hsl(var(--border));border-radius:20px;
+  box-shadow:0 12px 32px hsl(var(--foreground) / 0.08)}
+.card-body{display:flex;flex-direction:column;align-items:center;gap:10px}
+.title-row{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px 10px}
+h1{margin:0;font-size:clamp(22px,6vw,30px);font-weight:600;letter-spacing:-0.015em;line-height:1.15;color:hsl(var(--foreground))}
+.pill{display:inline-flex;align-items:center;padding:3px 10px;border-radius:9999px;
+  background:hsl(var(--primary));color:hsl(var(--primary-foreground));
+  font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;line-height:1.2}
+.lh-frame{position:relative;width:clamp(104px,26vh,136px);height:clamp(104px,26vh,136px);border-radius:50%;overflow:hidden;
+  background:radial-gradient(ellipse at 50% 42%,#162b4d 0,#070e1d 75%);
+  border:2px solid hsl(var(--border));box-shadow:inset 0 0 18px rgba(0,0,0,.45)}
+.lh{position:absolute;left:50%;top:50%;width:140px;height:120px;transform:translate(-50%,-50%) scale(.92)}
+.tower{position:absolute;left:62px;top:40px;width:16px;height:64px;background:linear-gradient(#eee 0 30%,#c33 30% 45%,#eee 45% 70%,#c33 70% 85%,#eee 85%)}
+.lamp{position:absolute;left:60px;top:28px;width:20px;height:12px;background:#ffd166;box-shadow:0 0 18px 6px rgba(255,209,102,.65)}
+.roof{position:absolute;left:58px;top:22px;width:24px;height:6px;background:#9a2a20}
+.rock{position:absolute;left:10px;top:98px;width:120px;height:44px;background:#4a4248;border-radius:16px 16px 0 0}
+.beam{position:absolute;left:70px;top:34px;width:200px;height:64px;margin-top:-32px;transform-origin:0 50%;
+  background:linear-gradient(90deg,rgba(255,209,102,.8),rgba(255,209,102,0));clip-path:polygon(0 45%,100% 0,100% 100%,0 55%);
+  animation:sweep 3.2s linear infinite}
+@keyframes sweep{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.beam{animation-duration:12s}}
+#msg{min-height:1.4em;font-size:14px;color:hsl(var(--muted-foreground))}
+#err{display:none;width:100%;box-sizing:border-box;font-size:14px;line-height:1.5;
+  color:hsl(var(--foreground));background:hsl(var(--muted));border:1px solid hsl(var(--border));
+  border-radius:14px;padding:14px 16px}
+.btn{display:inline-flex;align-items:center;justify-content:center;margin-top:12px;padding:8px 20px;
+  border-radius:9999px;border:none;background:hsl(var(--primary));color:hsl(var(--primary-foreground));
+  font:600 14px/1.2 inherit;text-decoration:none;cursor:pointer;transition:background .15s}
+.btn:hover{background:hsl(var(--primary-hover))}
+.btn:focus-visible{background:hsl(var(--primary-hover));outline:2px solid hsl(var(--primary));outline-offset:2px}
+.badge{position:absolute;left:calc(12px + env(safe-area-inset-left));bottom:calc(10px + env(safe-area-inset-bottom));
+  font-size:12px;color:hsl(var(--muted-foreground));z-index:3}
+#toast-region{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:10;pointer-events:none}
+#toast{position:fixed;inset:auto auto calc(18px + env(safe-area-inset-bottom)) 50%;transform:translateX(-50%) translateY(8px);
+  margin:0;padding:8px 12px 8px 16px;border-radius:9999px;
+  background:hsl(var(--card));color:hsl(var(--foreground));border:1px solid hsl(var(--border));
+  box-shadow:0 8px 24px rgba(0,0,0,.35);display:none;align-items:center;gap:10px;
+  font:600 14px/1.25 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  opacity:0;pointer-events:auto;transition:opacity .2s,transform .2s;transition-behavior:allow-discrete}
+#toast:is(:popover-open,.show){display:inline-flex;opacity:1;transform:translateX(-50%) translateY(0)}
+#toast button{appearance:none;border:none;background:hsl(var(--muted));color:hsl(var(--foreground));
+  width:22px;height:22px;border-radius:9999px;display:inline-flex;align-items:center;justify-content:center;
+  font-size:14px;line-height:1;cursor:pointer;padding:0}
+#toast button:hover{background:hsl(var(--primary));color:hsl(var(--primary-foreground))}
+#toast button:focus-visible{background:hsl(var(--primary));color:hsl(var(--primary-foreground));outline:2px solid hsl(var(--primary));outline-offset:2px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.a11y-layer{position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;
+  clip-path:inset(50%);white-space:nowrap;pointer-events:none;border:0;padding:0;margin:0}
+.a11y-layer button{pointer-events:none;background:hsl(var(--background));color:hsl(var(--foreground))}
+@media (prefers-reduced-motion:reduce){#toast{transition:none}}
+@media (max-height:430px){
+  .card{flex-direction:row;flex-wrap:wrap;justify-content:center;width:min(520px,100%);gap:14px 20px;padding:16px 22px;text-align:left}
+  .card-body{display:flex;flex-direction:column;align-items:flex-start;gap:8px;flex:1;min-width:200px}
+  .title-row{justify-content:flex-start}
+  .lh-frame{width:96px;height:96px;flex:none}
+  .lh{transform:translate(-50%,-50%) scale(.76)}
+}
+</style>
+</head>
+<body>
+<main id="wrap">
+  <canvas id="glcanvas" tabindex="0" role="application" aria-label="Pettu Lighthouse: guide boats past the rocks with your lighthouse beam. On touch screens aim the beam with the joystick in the bottom corner; with a mouse, move it to aim; or use A and D or Left and Right arrow keys. Press P to pause, M to toggle sound, and R to retry."></canvas>
+  <nav id="a11y-controls" class="a11y-layer" aria-label="Game controls"></nav>
+  <div id="load">
+    <div class="card">
+      <div class="lh-frame" aria-hidden="true"><div class="lh"><div class="beam"></div><div class="roof"></div><div class="lamp"></div><div class="tower"></div><div class="rock"></div></div></div>
+      <div class="card-body">
+        <div class="title-row"><h1>Pettu Lighthouse</h1><span class="pill">Preview</span></div>
+        <div id="msg">Lighting the lamp…</div>
+        <div id="err" role="alert"></div>
+      </div>
+    </div>
+    <div class="badge">v__VERSION__ · __SHA__</div>
+  </div>
+  <div id="live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+</main>
+<div id="toast-region" role="region" aria-label="Notifications">
+  <div id="toast" popover="manual"><span id="toast-txt"></span><button type="button" id="toast-close" aria-label="Dismiss">×</button></div>
+</div>
+<script>
+(function(){
+  "use strict";
+  var wrapEl = document.getElementById("wrap");
+  var msg = document.getElementById("msg"), errBox = document.getElementById("err"), loadEl = document.getElementById("load");
+  var toastEl = document.getElementById("toast"), toastTxt = document.getElementById("toast-txt"), toastClose = document.getElementById("toast-close"), liveEl = document.getElementById("live");
+  var a11yEl = document.getElementById("a11y-controls");
+  var toastTimer = 0, liveTimer = 0;
+  function announceLive(text){
+    clearTimeout(liveTimer);
+    liveEl.textContent = "";
+    liveTimer = setTimeout(function(){ liveEl.textContent = text; }, 20);
+  }
+  function pettu_sync(jsonStr){
+    var data;
+    try { data = JSON.parse(jsonStr); } catch (e) { return; }
+    var active = a11yEl.contains(document.activeElement) ? document.activeElement : null;
+    var activeCode = active ? active.dataset.code : null;
+    var activeArg = active ? active.dataset.arg : null;
+    a11yEl.dataset.screen = data.screen || "";
+    var frag = document.createDocumentFragment();
+    var refocus = null;
+    var list = Array.isArray(data.buttons) ? data.buttons : [];
+    for (var i = 0; i < list.length; i++) {
+      (function(item){
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = item.label;
+        btn.dataset.code = String(item.code);
+        btn.dataset.arg = String(item.arg || 0);
+        if (item.id) btn.dataset.id = item.id;
+        btn.addEventListener("click", function(){
+          if (typeof wasm_exports !== "undefined" && wasm_exports && typeof wasm_exports.pettu_action === "function") {
+            wasm_exports.pettu_action(item.code, item.arg || 0);
+          }
+        });
+        if (activeCode !== null && btn.dataset.code === activeCode && btn.dataset.arg === activeArg) {
+          refocus = btn;
+        }
+        frag.appendChild(btn);
+      })(list[i]);
+    }
+    a11yEl.textContent = "";
+    a11yEl.appendChild(frag);
+    if (refocus) refocus.focus();
+    else if (active) reportFocus(0, 0);
+    if (data.announce) announceLive(data.announce);
+  }
+  window.pettu_sync = pettu_sync;
+  // Tell the game which hidden button has keyboard focus so it can draw a
+  // focus ring on the matching canvas control.
+  function reportFocus(code, arg){
+    if (typeof wasm_exports !== "undefined" && wasm_exports && typeof wasm_exports.pettu_focus === "function") {
+      wasm_exports.pettu_focus(code, arg);
+    }
+  }
+  a11yEl.addEventListener("focusin", function(e){
+    var b = e.target;
+    if (b && b.dataset && b.dataset.code) reportFocus(+b.dataset.code, +(b.dataset.arg || 0));
+  });
+  a11yEl.addEventListener("focusout", function(e){
+    if (!a11yEl.contains(e.relatedTarget)) reportFocus(0, 0);
+  });
+  function hideToast(){
+    clearTimeout(toastTimer);
+    if (typeof toastEl.hidePopover === "function") { try { toastEl.hidePopover(); } catch (e) {} }
+    toastEl.classList.remove("show");
+  }
+  function showToast(text){
+    clearTimeout(toastTimer);
+    toastTxt.textContent = text;
+    if (typeof toastEl.showPopover === "function") { try { toastEl.showPopover(); } catch (e) {} }
+    toastEl.classList.add("show");
+    if (typeof document.ariaNotify === "function") { try { document.ariaNotify(text); } catch (e) {} }
+    else { announceLive(text); }
+    toastTimer = setTimeout(function(){
+      if (!toastEl.contains(document.activeElement)) hideToast();
+    }, 3200);
+  }
+  toastClose.addEventListener("click", hideToast);
+  toastEl.addEventListener("focusout", function(){ toastTimer = setTimeout(hideToast, 1500); });
+
+  function legacyCopy(text){
+    try {
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.cssText = "position:fixed;left:-9999px;top:0";
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      if (ok) { showToast("Copied!"); return; }
+    } catch (e) {}
+    try { window.prompt("Copy your Daily Storm result:", text); } catch (e) {}
+  }
+
+  function copyFallback(text){
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      navigator.clipboard.writeText(text).then(function(){ showToast("Copied!"); }).catch(function(){ legacyCopy(text); });
+    } else {
+      legacyCopy(text);
+    }
+  }
+
+  function doShare(text){
+    if (typeof navigator.share === "function") {
+      try {
+        Promise.resolve(navigator.share({ text: text })).then(function(){
+          showToast("Shared!");
+        }).catch(function(err){
+          if (err && err.name === "AbortError") return;
+          copyFallback(text);
+        });
+        return;
+      } catch (e) {}
+    }
+    copyFallback(text);
+  }
+  var failed = false, ready = false;
+  function fail(text){
+    if (failed || ready) return;
+    failed = true;
+    msg.textContent = "";
+    errBox.style.display = "block";
+    errBox.textContent = "";
+    var p = document.createElement("div");
+    p.textContent = text;
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "btn";
+    btn.textContent = "Reload";
+    btn.addEventListener("click", function(){ location.reload(); });
+    errBox.appendChild(p);
+    errBox.appendChild(btn);
+  }
+  window.addEventListener("error", function(e){ if (!ready) fail("The game failed to start: " + (e.message || "script error")); });
+  window.addEventListener("unhandledrejection", function(e){ if (!ready) fail("The game failed to start: " + (e.reason && e.reason.message || e.reason)); });
+
+  // WebGL is required.
+  var probe = document.createElement("canvas");
+  var hasGL = !!(window.WebGLRenderingContext && (probe.getContext("webgl") || probe.getContext("experimental-webgl")));
+  if (!hasGL) { fail("Sorry — this game needs WebGL, which is unavailable or disabled in this browser. Try enabling hardware acceleration or another browser."); return; }
+  // miniquad reports fatal problems with alert(); show them in the page instead.
+  window.alert = function(t){ fail(String(t)); };
+
+  // Cap the device pixel ratio for performance on very dense screens.
+  var realDpr = window.devicePixelRatio || 1;
+  try { Object.defineProperty(window, "devicePixelRatio", { get: function(){ return Math.min(realDpr, 2); } }); } catch (e) {}
+
+  var canvas = document.getElementById("glcanvas");
+  canvas.addEventListener("pointerdown", function(){ canvas.focus(); });
+  // Let Tab move focus out of the canvas into the hidden controls without miniquad swallowing it.
+  wrapEl.addEventListener("keydown", function(e){ if (e.key === "Tab") e.stopPropagation(); }, true);
+  document.addEventListener("gesturestart", function(e){ e.preventDefault(); });
+
+  function script(src){
+    return new Promise(function(res, rej){
+      var s = document.createElement("script");
+      s.src = src; s.onload = res; s.onerror = function(){ rej(new Error("could not load " + src)); };
+      document.body.appendChild(s);
+    });
+  }
+
+  function fetchWasm(url){
+    return fetch(url).then(function(r){
+      if (!r.ok) throw new Error("HTTP " + r.status + " for " + url);
+      var total = +r.headers.get("content-length") || 0;
+      if (!r.body || !window.ReadableStream) return r.arrayBuffer();
+      var reader = r.body.getReader(), chunks = [], got = 0;
+      function pump(){
+        return reader.read().then(function(x){
+          if (x.done) return;
+          chunks.push(x.value); got += x.value.length;
+          msg.textContent = total ? "Loading " + Math.min(99, Math.floor(got * 100 / total)) + "%" : "Loading " + Math.round(got / 1024) + " KB";
+          return pump();
+        });
+      }
+      return pump().then(function(){
+        var buf = new Uint8Array(got), o = 0;
+        chunks.forEach(function(c){ buf.set(c, o); o += c.length; });
+        return buf.buffer;
+      });
+    });
+  }
+
+  function pettuPlugin(){
+    var params = new URLSearchParams(location.search);
+    function str(p, l){ return UTF8ToString(p, l); }
+    miniquad_add_plugin({
+      name: "pettu",
+      version: 1,
+      register_plugin: function(io){
+        io.env.pettu_log = function(p, l){ console.log(str(p, l)); };
+        io.env.pettu_store_set = function(kp, kl, vp, vl){ try { localStorage.setItem(str(kp, kl), str(vp, vl)); } catch (e) {} };
+        io.env.pettu_store_get = function(kp, kl, buf, len){
+          var v = null;
+          try { v = localStorage.getItem(str(kp, kl)); } catch (e) {}
+          if (v === null) return -1;
+          var bytes = new TextEncoder().encode(v);
+          var n = Math.min(bytes.length, len);
+          new Uint8Array(wasm_memory.buffer, buf, n).set(bytes.subarray(0, n));
+          return n;
+        };
+        io.env.pettu_query_int = function(kp, kl){
+          var v = params.get(str(kp, kl));
+          if (v === null) return -1;
+          var n = parseInt(v, 10);
+          return isNaN(n) || n < 0 ? (v === "" ? 1 : -1) : n;
+        };
+        io.env.pettu_query_str = function(kp, kl, buf, len){
+          var k = str(kp, kl);
+          if (!params.has(k)) return -1;
+          var v = params.get(k) || "";
+          var bytes = new TextEncoder().encode(v);
+          var n = Math.min(bytes.length, len);
+          new Uint8Array(wasm_memory.buffer, buf, n).set(bytes.subarray(0, n));
+          return n;
+        };
+        io.env.pettu_share = function(p, l){ doShare(str(p, l)); };
+        io.env.pettu_sync = function(p, l){ pettu_sync(str(p, l)); };
+        io.env.pettu_coarse_pointer = function(){
+          try { return window.matchMedia("(pointer: coarse)").matches ? 1 : 0; } catch (e) { return 0; }
+        };
+        io.env.pettu_ready = function(){
+          ready = true;
+          loadEl.classList.add("done");
+          loadEl.setAttribute("aria-hidden", "true");
+          setTimeout(function(){ loadEl.style.display = "none"; }, 500);
+          canvas.focus();
+        };
+      }
+    });
+  }
+
+  function start(){
+    msg.textContent = "Loading 0%";
+    // The vendored bundle's quad_net plugin assigns an undeclared global in strict mode.
+    window.register_plugin = undefined;
+    Promise.all([fetchWasm("pettu-lighthouse.wasm"), script("mq_js_bundle.js")]).then(function(res){
+      msg.textContent = "Starting…";
+      pettuPlugin();
+      var url = URL.createObjectURL(new Blob([res[0]], { type: "application/wasm" }));
+      load(url);
+      setTimeout(function(){ if (!ready) fail("The game is taking unusually long to start. Your browser may not support WebAssembly or WebGL."); }, 20000);
+    }).catch(function(e){ fail("Could not load the game: " + e.message); });
+  }
+  // Fetch only after the loading screen has painted.
+  requestAnimationFrame(function(){ setTimeout(start, 0); });
+})();
+</script>
+</body>
+</html>
